@@ -6,7 +6,7 @@ import path from "path";
 import multer from "multer";
 import fs from 'fs'
 import Cloth from "./model/cloth.js";
-import { imagekit } from './config/imagekit.js';
+import imagekit from "./config/imagekit.js";
 
 // const express = require('express')
 // const dotenv = require('dotenv')

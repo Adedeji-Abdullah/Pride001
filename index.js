@@ -6,6 +6,7 @@ import path from "path";
 import multer from "multer";
 import fs from 'fs'
 import Cloth from "./model/cloth.js";
+import { imagekit } from './config/imagekit.js';
 
 // const express = require('express')
 // const dotenv = require('dotenv')
@@ -50,6 +51,12 @@ app.post("/upload", upload.single("cloth"), async (req, res) => {
   const clothInfo = req.body;
   const clothImg = req.file;
   console.log(req.file);
+  const image = fs.readFileSync(req.file.path);
+  const uploadedImage = await imagekit.upload({
+    file: image,
+    fileName: req.file.originalname,
+    folder: "/garments"
+  })
 
   const cloth = {
     style: clothInfo.style,
@@ -60,7 +67,8 @@ app.post("/upload", upload.single("cloth"), async (req, res) => {
   try {
     if (req.file) {
       cloth.clothImg = clothImg.filename;
-      cloth.clothImgURL = `/upload/${req.file.filename}`;
+      // cloth.clothImgURL = `/upload/${req.file.filename}`;
+      cloth.clothImgURL = uploadedImage.url;
     }
     console.log(cloth);
     console.log("clothImg " + clothImg);

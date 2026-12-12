@@ -4,7 +4,39 @@ import React, { useState, useEffect } from "react";
 // ========================================================
 // SINGLE FILE FRONTEND COMPONENT EXPORT
 // ========================================================
+type ImageRecord = {
+  clothImgURL?: string;
+  clothImg?: string;
+};
+
 export default function Page() {
+  const apiOrigin = "https://pride001-1.onrender.com";
+
+  const resolveImageUrl = (product: ImageRecord) => {
+    if (product.clothImgURL?.startsWith("http://") || product.clothImgURL?.startsWith("https://")) {
+      const savedUrl = new URL(product.clothImgURL);
+      if (savedUrl.pathname.startsWith("/upload/")) {
+        return `${apiOrigin}${savedUrl.pathname}${savedUrl.search}${savedUrl.hash}`;
+      }
+
+      return product.clothImgURL;
+    }
+
+    if (product.clothImgURL?.startsWith("/")) {
+      return `${apiOrigin}${product.clothImgURL}`;
+    }
+
+    if (product.clothImgURL) {
+      return `${apiOrigin}/upload/${product.clothImgURL}`;
+    }
+
+    if (product.clothImg) {
+      return `${apiOrigin}/upload/${product.clothImg}`;
+    }
+
+    return "";
+  };
+
   const [cloths, setCloths] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +58,7 @@ export default function Page() {
       try {
         setLoading(true);
         // Hardcoded target URL as specified
-        const response = await fetch("https://pride001-1.onrender.com/clothings");
+        const response = await fetch(`${apiOrigin}/clothings`);
 
         if (!response.ok) {
           throw new Error(
@@ -40,11 +72,9 @@ export default function Page() {
         // Set up the starting active image tracking maps for each card
         const initialImages: { [key: string]: string } = {};
         result.forEach((item: any) => {
-          if (item.clothImgURL && item.clothImgURL.length > 0) {
-            initialImages[item.clothImgURL] = item.clothImgURL;
-            console.log(item.clothImgURL)
-          } else if (item.clothImgURL) {
-            initialImages[item._id] = item.clothImgURL;
+          const imageUrl = resolveImageUrl(item);
+          if (imageUrl) {
+            initialImages[item._id] = imageUrl;
           }
         });
         setActiveImages(initialImages);
@@ -97,6 +127,7 @@ export default function Page() {
       <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 justify-items-center">
         {cloths.map((product: any) => {
           const currentImage = activeImages[product._id];
+          const imageUrl = currentImage || resolveImageUrl(product);
           const currentSize = selectedSizes[product._id] || "";
           const currentColor = selectedColors[product._id] || "";
 
@@ -107,14 +138,13 @@ export default function Page() {
             >
               {/* Product Visual Container Box */}
               <div className="relative aspect-[4/5] bg-zinc-100 w-full group">
-                {/* {currentImage && (
+                {imageUrl && (
                   <img
-                    src={currentImage}
-                    onClick={() => console.log(currentImage)}
+                    src={imageUrl}
                     alt={product.title || product.style}
                     className="w-full h-full object-cover object-center"
                   />
-                )} */}
+                )}
 
                 {/* Style Collection Label Category Tag */}
                 <span className="absolute top-3 left-3 bg-zinc-900/90 text-white font-medium text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-md backdrop-blur-sm">
@@ -122,35 +152,9 @@ export default function Page() {
                 </span>
 
                 {/* Sub-image Overlay Track Selector */}
-                {product.clothImgURL && product.clothImgURL.length > 0 && (
-                  <div className="absolute bottom-3 right-3 flex gap-1 bg-black/20 p-1 rounded-md backdrop-blur-md">
-                    {/* {product.images.map((img: any, idx: number) => (
-                      <button
-                        key={idx}
-                        onClick={() =>
-                          setActiveImages((prev) => ({
-                            ...prev,
-                            [product._id]: img.url,
-                          }))
-                        }
-                        className={`w-8 h-10 rounded border overflow-hidden transition-all ${
-                          currentImage === img.url
-                            ? "border-white scale-105"
-                            : "border-transparent opacity-60 hover:opacity-100"
-                        }`}
-                      >
-                        <img
-                          src={product.clothImgURL || img.url}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    ))} */}
-                    <img
-                          src={product.clothImgURL}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
+                {!imageUrl && (
+                  <div className="absolute inset-0 flex items-center justify-center text-xs font-medium text-zinc-400">
+                    Image unavailable
                   </div>
                 )}
               </div>

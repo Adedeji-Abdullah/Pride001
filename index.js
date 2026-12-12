@@ -26,6 +26,7 @@ app.use(
   }),
 );
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+app.use("/upload", express.static(path.join(process.cwd(), "public", "upload")));
 
 // Ensure upload directory exists
 const uploadDir = "./public/upload"
@@ -48,36 +49,33 @@ const upload = multer({
 });
 
 app.post("/upload", upload.single("cloth"), async (req, res) => {
-  const clothInfo = req.body;
-  const clothImg = req.file;
-  console.log(req.file);
-  const image = fs.readFileSync(req.file.path);
-  const uploadedImage = await imagekit.upload({
-    file: image,
-    fileName: req.file.originalname,
-    folder: "/garments"
-  })
-
-  const cloth = {
-    style: clothInfo.style,
-    amount: clothInfo.amount,
-    description: clothInfo.description
-  };
-
   try {
-    if (req.file) {
-      cloth.clothImg = clothImg.filename;
-      // cloth.clothImgURL = `/upload/${req.file.filename}`;
-      cloth.clothImgURL = uploadedImage.url;
+    if (!req.file) {
+      return res.status(400).json({ message: "An image file is required." });
     }
-    console.log(cloth);
-    console.log("clothImg " + clothImg);
-    const uploadingCloth = await new Cloth(cloth)
-    const result = uploadingCloth.save()
-    console.log(result)
-    res.json({ message: "Successfully uploaded" });
+
+    const clothInfo = req.body;
+    const clothImg = req.file;
+    const image = fs.readFileSync(clothImg.path);
+    const uploadedImage = await imagekit.upload({
+      file: image,
+      fileName: clothImg.originalname,
+      folder: "/garments",
+    });
+
+    const cloth = {
+      style: clothInfo.style,
+      amount: clothInfo.amount,
+      description: clothInfo.description,
+      clothImg: clothImg.filename,
+      clothImgURL: uploadedImage.url,
+    };
+
+    await new Cloth(cloth).save();
+    return res.status(201).json({ message: "Successfully uploaded" });
   } catch (error) {
-    res.json({ message: "Successfully failed " + error });
+    console.error("Upload failed:", error);
+    return res.status(500).json({ message: "Image upload failed." });
   }
 });
 

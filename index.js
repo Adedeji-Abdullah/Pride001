@@ -58,10 +58,11 @@ app.post("/upload", upload.single("cloth"), async (req, res) => {
     const clothImg = req.file;
     const image = fs.readFileSync(clothImg.path);
     const uploadedImage = await imagekit.upload({
-      file: image,
+      file: image.toString("base64"),
       fileName: clothImg.originalname,
       folder: "/garments",
     });
+    console.log("saved: ", uploadedImage.url) 
 
     const cloth = {
       style: clothInfo.style,
